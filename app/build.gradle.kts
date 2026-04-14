@@ -6,15 +6,13 @@ plugins {
 android {
     namespace = "com.yourapp.nimons360"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(35)
     }
 
     defaultConfig {
         applicationId = "com.yourapp.nimons360"
         minSdk = 30
-        targetSdk = 36
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
