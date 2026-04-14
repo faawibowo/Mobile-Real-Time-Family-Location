@@ -1,0 +1,221 @@
+/api/families:
+    get:
+      summary: Mengambil semua daftar family
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Berhasil mengambil semua family
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FamilyBasic'
+    post:
+      summary: Membuat family baru
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                iconUrl:
+                  type: string
+      responses:
+        '200':
+          description: Berhasil membuat family
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FamilyDetail'
+
+  /api/me/families:
+    get:
+      summary: Mengambil daftar family milik pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Berhasil mengambil family milik pengguna
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MyFamily'
+
+  /api/families/discover:
+    get:
+      summary: Mengambil 5 family secara acak (Discover)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Berhasil mengambil discover families
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DiscoverFamily'
+
+  /api/families/{familyId}:
+    get:
+      summary: Mengambil detail suatu family berdasarkan ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Berhasil mengambil detail family
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FamilyDetail'
+
+  /api/families/join:
+    post:
+      summary: Bergabung ke dalam suatu family
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                familyId:
+                  type: integer
+                familyCode:
+                  type: string
+      responses:
+        '200':
+          description: Berhasil bergabung
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      joined:
+                        type: boolean
+
+  /api/families/leave:
+    post:
+      summary: Keluar dari family
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                familyId:
+                  type: integer
+      responses:
+        '200':
+          description: Berhasil keluar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      left:
+                        type: boolean
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    FamilyBasic:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        iconUrl: { type: string }
+    MyFamily:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        iconUrl: { type: string }
+        familyCode: { type: string }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              fullName: { type: string }
+              email: { type: string }
+              joinedAt: { type: string }
+    DiscoverFamily:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        iconUrl: { type: string }
+        createdAt: { type: string }
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              fullName: { type: string }
+              email: { type: string }
+    FamilyDetail:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        iconUrl: { type: string }
+        isMember: { type: boolean }
+        familyCode: { type: string, nullable: true }
+        createdAt: { type: string }
+        updatedAt: { type: string, nullable: true }
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              fullName: { type: string }
+              email: { type: string }
