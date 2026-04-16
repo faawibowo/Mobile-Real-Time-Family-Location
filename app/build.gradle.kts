@@ -53,7 +53,10 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    
+    //osmdroid map
+    implementation("org.osmdroid:omsdroid-android:6.1.20")
+    // ViewModel for Compose
+    implementation("\"androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     val room_version = "2.6.1"
     implementation("androidx.room:room-runtime:$room_version")
     implementation("androidx.room:room-ktx:$room_version")
