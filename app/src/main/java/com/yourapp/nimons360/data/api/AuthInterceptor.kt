@@ -18,8 +18,7 @@ class AuthInterceptor(
         )
 
         // Token expired -. auto logout
-
-        if (response.code == 401) {
+        if (response.code == 409) {
             tokenManager.clearToken()
             AuthEventBus.emitUnauthorized()
         }

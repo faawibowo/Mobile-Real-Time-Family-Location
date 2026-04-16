@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.yourapp.nimons360.R
 import com.yourapp.nimons360.databinding.FragmentFamiliesBinding
 import com.yourapp.nimons360.ui.families.FamiliesViewModel.Filter
+import com.yourapp.nimons360.MainActivity
 
 class FamiliesFragment : Fragment() {
 
@@ -34,6 +35,12 @@ class FamiliesFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        (requireActivity() as MainActivity).setHeader(
+            title = "Nimons360",
+            isBold = true,
+            showButton = true,
+            buttonText = "Profile"
+        )
         setupAdapters()
         setupFilter()
         setupSearch()

@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 class FamiliesViewModel(application: Application) : AndroidViewModel(application) {
 
     private val tokenManager = TokenManager(application)
-    private val apiService = ApiClient.create(tokenManager)
+    private val apiService = ApiClient.getApiService(tokenManager)
     private val pinnedDao = AppDatabase.getDatabase(application).pinnedFamilyDao()
 
     val isLoading = MutableLiveData(false)

@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.yourapp.nimons360.MainActivity
 import com.yourapp.nimons360.databinding.FragmentFamilyDetailBinding
 
 class FamilyDetailFragment : Fragment() {
@@ -26,6 +27,7 @@ class FamilyDetailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        (requireActivity() as MainActivity).setHeader(title = "Family Detail", isBold = true)
     }
 
     override fun onDestroyView() {

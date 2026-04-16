@@ -19,10 +19,13 @@ class TokenManager(context: Context) {
     )
 
     fun saveToken(token: String) = prefs.edit().putString("jwt_token", token).apply()
-
     fun getToken(): String? = prefs.getString("jwt_token", null)
-
     fun clearToken() = prefs.edit().remove("jwt_token").apply()
+
+    fun saveFullName(name: String) = prefs.edit().putString("full_name", name).apply()
+    fun getFullName(): String? = prefs.getString("full_name", null)
+
+    fun clearAll() = prefs.edit().clear().apply()
 
     fun isLoggedIn(): Boolean = getToken() != null
 
