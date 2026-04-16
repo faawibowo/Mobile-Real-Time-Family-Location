@@ -7,4 +7,14 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Families screen -->
+    <color name="bg_screen">#F2F2F7</color>
+    <color name="section_label">#8E8E93</color>
+    <color name="pin_active">#1565C0</color>
+    <color name="pin_inactive">#C4C4C4</color>
+    <color name="divider">#F0F0F0</color>
+    <color name="fab_blue">#2196F3</color>
+    <color name="text_primary">#1C1C1E</color>
+    <color name="text_secondary">#6D6D72</color>
 </resources>
