@@ -62,6 +62,8 @@ class MainActivity : AppCompatActivity() {
     fun setHeader(
         title: String,
         isBold: Boolean = false,
+        showBack: Boolean = false,
+        onBackClick: (() -> Unit)? = null,
         showButton: Boolean = false,
         buttonText: String = "",
         onButtonClick: (() -> Unit)? = null
@@ -71,6 +73,10 @@ class MainActivity : AppCompatActivity() {
             null,
             if (isBold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         )
+        binding.header.btnHeaderBack.visibility = if (showBack) View.VISIBLE else View.GONE
+        if (showBack) {
+            binding.header.btnHeaderBack.setOnClickListener { onBackClick?.invoke() }
+        }
         binding.header.btnHeaderAction.visibility = if (showButton) View.VISIBLE else View.GONE
         if (showButton) {
             binding.header.btnHeaderAction.text = buttonText
@@ -78,7 +84,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun navigateToLogin() {
+    fun navigateToLogin() {
         val navHostFragment = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
