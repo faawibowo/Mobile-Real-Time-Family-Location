@@ -57,6 +57,8 @@ dependencies {
 
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.cardview)
 
     // Room 
     val room_version = "2.7.0"

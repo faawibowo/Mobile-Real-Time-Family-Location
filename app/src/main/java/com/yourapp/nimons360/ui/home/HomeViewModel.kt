@@ -8,6 +8,7 @@ import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import com.yourapp.nimons360.data.api.ApiService
 import com.yourapp.nimons360.data.model.DiscoverFamily
+import com.yourapp.nimons360.data.model.MemberFull
 import com.yourapp.nimons360.data.model.MyFamily
 import com.yourapp.nimons360.utils.TokenManager
 import kotlinx.coroutines.launch
