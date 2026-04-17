@@ -2,6 +2,7 @@ package com.yourapp.nimons360.data.websocket
 
 import com.google.gson.Gson
 import com.yourapp.nimons360.data.model.MemberPresencePayload
+import com.yourapp.nimons360.data.model.PingMessage
 import com.yourapp.nimons360.data.model.PresenceMessage
 import com.yourapp.nimons360.data.model.PresencePayload
 import com.yourapp.nimons360.data.model.ServerMessage
@@ -66,6 +67,12 @@ class WebSocketClient {
             timestamp = Instant.now().toString() // ISO 8601 format
         )
         webSocket?.send(gson.toJson(message))
+    }
+
+    // send ping to keep connection alive (server expects this periodically)
+    fun sendPing() {
+        val ping = PingMessage(timestamp = Instant.now().toString())
+        webSocket?.send(gson.toJson(ping))
     }
 
     fun disconnect() {

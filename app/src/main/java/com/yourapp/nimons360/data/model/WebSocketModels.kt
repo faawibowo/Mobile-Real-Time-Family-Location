@@ -6,7 +6,7 @@ data class PresencePayload(
     val latitude: Double,
     val longitude: Double,
     val rotation: Float,
-    val batteryLevel: Float,
+    val batteryLevel: Int,
     val isCharging: Boolean,
     val internetStatus: String,
     val metadata: Map<String, Any> = emptyMap()
@@ -37,6 +37,13 @@ data class MemberPresencePayload(
 data class ServerMessage(
     val type: String,
     val payload: MemberPresencePayload,
+    val timestamp: String
+)
+
+// ping message to keep connection alive
+data class PingMessage(
+    val type: String = "ping",
+    val payload: Map<String, Any> = emptyMap(),
     val timestamp: String
 )
 
