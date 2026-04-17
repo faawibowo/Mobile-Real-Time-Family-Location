@@ -1,12 +1,10 @@
 package com.yourapp.nimons360.ui.profile
 
-import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -69,22 +67,10 @@ class ProfileFragment : Fragment() {
     }
 
     private fun showEditNameDialog() {
-        val input = EditText(requireContext()).apply {
-            hint = "Full name"
-            setText(viewModel.fullName.value)
-            setSingleLine()
-            setPadding(48, 32, 48, 32)
-        }
-
-        AlertDialog.Builder(requireContext())
-            .setTitle("Edit Name")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                val newName = input.text.toString().trim()
-                if (newName.isNotBlank()) viewModel.updateFullName(newName)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        EditNameBottomSheet(
+            currentName = viewModel.fullName.value ?: "",
+            onSave = { newName -> viewModel.updateFullName(newName) }
+        ).show(childFragmentManager, EditNameBottomSheet.TAG)
     }
 
     override fun onDestroyView() {

@@ -36,13 +36,20 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        (requireActivity() as MainActivity).setHeader(
-            title = "Nimons360",
-            isBold = true,
-            showButton = true,
-            buttonText = "Profile"
-        ) {
-            findNavController().navigate(R.id.profileFragment)
+        val mainActivity = requireActivity() as MainActivity
+        mainActivity.setHeader(title = "Nimons360", isBold = true)
+
+        viewModel.initials.observe(viewLifecycleOwner) { initial ->
+            val color = viewModel.avatarColor.value ?: "#9E9E9E"
+            mainActivity.setHeaderAvatar(initial, color) {
+                findNavController().navigate(R.id.profileFragment)
+            }
+        }
+        viewModel.avatarColor.observe(viewLifecycleOwner) { color ->
+            val initial = viewModel.initials.value ?: ""
+            mainActivity.setHeaderAvatar(initial, color) {
+                findNavController().navigate(R.id.profileFragment)
+            }
         }
 
         discoverFamiliesAdapter = DiscoverFamilyAdapter { family ->

@@ -1,5 +1,6 @@
 package com.yourapp.nimons360
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -8,7 +9,9 @@ import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.yourapp.nimons360.databinding.ActivityMainBinding
+import com.yourapp.nimons360.ui.NoNetworkBottomSheet
 import com.yourapp.nimons360.utils.AuthEventBus
+import com.yourapp.nimons360.utils.NetworkMonitor
 import com.yourapp.nimons360.utils.TokenManager
 import kotlinx.coroutines.launch
 
@@ -54,6 +57,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            NetworkMonitor.observe(applicationContext).collect { isConnected ->
+                val sheet = supportFragmentManager.findFragmentByTag(NoNetworkBottomSheet.TAG)
+                if (!isConnected && sheet == null) {
+                    NoNetworkBottomSheet().show(supportFragmentManager, NoNetworkBottomSheet.TAG)
+                } else if (isConnected && sheet != null) {
+                    (sheet as NoNetworkBottomSheet).dismiss()
+                }
+            }
+        }
+
         if (!tokenManager.isLoggedIn()) {
             navigateToLogin()
         }
@@ -81,6 +95,18 @@ class MainActivity : AppCompatActivity() {
         if (showButton) {
             binding.header.btnHeaderAction.text = buttonText
             binding.header.btnHeaderAction.setOnClickListener { onButtonClick?.invoke() }
+        }
+    }
+
+    fun setHeaderAvatar(initial: String, colorHex: String, onClick: () -> Unit) {
+        binding.header.btnHeaderAction.apply {
+            visibility = View.VISIBLE
+            text = initial
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(colorHex))
+            setTextColor(Color.WHITE)
+            stateListAnimator = null
+            elevation = 0f
+            setOnClickListener { onClick() }
         }
     }
 
