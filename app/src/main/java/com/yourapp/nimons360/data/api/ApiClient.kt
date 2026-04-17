@@ -1,44 +1,37 @@
 package com.yourapp.nimons360.data.api
 
-import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import com.yourapp.nimons360.utils.TokenManager
 
 object ApiClient {
-    private const val BASE_URL = "https://mad.labpro.hmif.dev"
+    private const val BASE_URL = "https://mad.labpro.hmif.dev/"
+    private var instance: ApiService? = null
 
-    private var token = "MASUKKAN_TOKEN_SEMENTARA_DI_SINI"
-
-    private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+    fun getApiService(tokenManager: TokenManager): ApiService {
+        return instance ?: synchronized(this) {
+            instance ?: buildRetrofit(tokenManager).create(ApiService::class.java).also {
+                instance = it
+            }
+        }
     }
 
-    private val authInterceptor = Interceptor { chain ->
-        val originalRequest = chain.request()
-        val requestWithToken = originalRequest.newBuilder()
-            .header("Authorization", "Bearer $token")
+    private fun buildRetrofit(tokenManager: TokenManager): Retrofit {
+        val logging = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor(tokenManager))
+            .addInterceptor(logging)
             .build()
-        chain.proceed(requestWithToken)
-    }
 
-    // Merakit OkHttpClient
-    private val client = OkHttpClient.Builder()
-        .addInterceptor(authInterceptor)
-        .addInterceptor(loggingInterceptor)
-        .build()
-
-    // Merakit Retrofit Utama
-    private val retrofit: Retrofit by lazy {
-        Retrofit.Builder()
+        return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-    }
-
-    val familyApiService: FamilyApiService by lazy {
-        retrofit.create(FamilyApiService::class.java)
     }
 }

@@ -1,47 +1,90 @@
 package com.yourapp.nimons360
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.yourapp.nimons360.ui.theme.Nimons360Theme
+import android.view.View
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavOptions
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.setupWithNavController
+import com.yourapp.nimons360.databinding.ActivityMainBinding
+import com.yourapp.nimons360.utils.AuthEventBus
+import com.yourapp.nimons360.utils.TokenManager
+import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            Nimons360Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        val tokenManager = TokenManager(this)
+        val navHostFragment = supportFragmentManager
+            .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        val navController = navHostFragment.navController
+
+        binding.bottomNav.setupWithNavController(navController)
+
+        val noHeaderAndNav = setOf(R.id.loginFragment)
+        val noBottomNav = setOf(R.id.familyDetailFragment, R.id.createFamilyFragment)
+
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            when (destination.id) {
+                in noHeaderAndNav -> {
+                    binding.header.root.visibility = View.GONE
+                    binding.bottomNav.visibility = View.GONE
+                }
+                in noBottomNav -> {
+                    binding.header.root.visibility = View.VISIBLE
+                    binding.bottomNav.visibility = View.GONE
+                }
+                else -> {
+                    binding.header.root.visibility = View.VISIBLE
+                    binding.bottomNav.visibility = View.VISIBLE
                 }
             }
         }
+
+        lifecycleScope.launch {
+            AuthEventBus.onUnauthorized.collect {
+                navigateToLogin()
+            }
+        }
+
+        if (!tokenManager.isLoggedIn()) {
+            navigateToLogin()
+        }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+    fun setHeader(
+        title: String,
+        isBold: Boolean = false,
+        showButton: Boolean = false,
+        buttonText: String = "",
+        onButtonClick: (() -> Unit)? = null
+    ) {
+        binding.header.tvHeaderTitle.text = title
+        binding.header.tvHeaderTitle.setTypeface(
+            null,
+            if (isBold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
+        )
+        binding.header.btnHeaderAction.visibility = if (showButton) View.VISIBLE else View.GONE
+        if (showButton) {
+            binding.header.btnHeaderAction.text = buttonText
+            binding.header.btnHeaderAction.setOnClickListener { onButtonClick?.invoke() }
+        }
+    }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Nimons360Theme {
-        Greeting("Android")
+    private fun navigateToLogin() {
+        val navHostFragment = supportFragmentManager
+            .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        val navController = navHostFragment.navController
+        val options = NavOptions.Builder()
+            .setPopUpTo(navController.graph.id, true)
+            .build()
+        navController.navigate(resId = R.id.loginFragment, args = null, navOptions = options)
     }
 }

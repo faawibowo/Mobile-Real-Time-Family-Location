@@ -2,11 +2,6 @@ package com.yourapp.nimons360.data.model
 
 import com.google.gson.annotations.SerializedName
 
-// WRAPPER RESPONSE UMUM
-data class BaseResponse<T>(
-    @SerializedName("data") val data: T
-)
-
 // MODEL DATA FAMILY
 
 // Digunakan untuk GET /api/families
