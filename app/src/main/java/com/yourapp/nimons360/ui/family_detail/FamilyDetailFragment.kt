@@ -63,6 +63,13 @@ class FamilyDetailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // set back button immediately so it works even before data loads
+        (requireActivity() as MainActivity).setHeader(
+            title = "",
+            isBold = true,
+            showBack = true,
+            onBackClick = { findNavController().popBackStack() }
+        )
         setupRecyclerView()
         observeViewModel()
         viewModel.loadDetail(familyId)
