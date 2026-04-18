@@ -56,6 +56,8 @@ dependencies {
 
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.cardview)
 
     // Web Socket
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

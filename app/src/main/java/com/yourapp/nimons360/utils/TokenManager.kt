@@ -25,6 +25,12 @@ class TokenManager(context: Context) {
     fun saveFullName(name: String) = prefs.edit().putString("full_name", name).apply()
     fun getFullName(): String? = prefs.getString("full_name", null)
 
+    fun saveEmail(email: String) = prefs.edit().putString("email", email).apply()
+    fun getEmail(): String? = prefs.getString("email", null)
+
+    fun saveUserId(id: Int) = prefs.edit().putInt("user_id", id).apply()
+    fun getUserId(): Int = prefs.getInt("user_id", 0)
+
     fun clearAll() = prefs.edit().clear().apply()
 
     fun isLoggedIn(): Boolean = getToken() != null

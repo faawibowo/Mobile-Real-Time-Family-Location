@@ -1,5 +1,6 @@
 package com.yourapp.nimons360
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -8,7 +9,9 @@ import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.yourapp.nimons360.databinding.ActivityMainBinding
+import com.yourapp.nimons360.ui.NoNetworkBottomSheet
 import com.yourapp.nimons360.utils.AuthEventBus
+import com.yourapp.nimons360.utils.NetworkMonitor
 import com.yourapp.nimons360.utils.TokenManager
 import kotlinx.coroutines.launch
 
@@ -54,6 +57,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            NetworkMonitor.observe(applicationContext).collect { isConnected ->
+                val sheet = supportFragmentManager.findFragmentByTag(NoNetworkBottomSheet.TAG)
+                if (!isConnected && sheet == null) {
+                    NoNetworkBottomSheet().show(supportFragmentManager, NoNetworkBottomSheet.TAG)
+                } else if (isConnected && sheet != null) {
+                    (sheet as NoNetworkBottomSheet).dismiss()
+                }
+            }
+        }
+
         if (!tokenManager.isLoggedIn()) {
             navigateToLogin()
         }
@@ -62,6 +76,8 @@ class MainActivity : AppCompatActivity() {
     fun setHeader(
         title: String,
         isBold: Boolean = false,
+        showBack: Boolean = false,
+        onBackClick: (() -> Unit)? = null,
         showButton: Boolean = false,
         buttonText: String = "",
         onButtonClick: (() -> Unit)? = null
@@ -71,6 +87,10 @@ class MainActivity : AppCompatActivity() {
             null,
             if (isBold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         )
+        binding.header.btnHeaderBack.visibility = if (showBack) View.VISIBLE else View.GONE
+        if (showBack) {
+            binding.header.btnHeaderBack.setOnClickListener { onBackClick?.invoke() }
+        }
         binding.header.btnHeaderAction.visibility = if (showButton) View.VISIBLE else View.GONE
         if (showButton) {
             binding.header.btnHeaderAction.text = buttonText
@@ -78,7 +98,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun navigateToLogin() {
+    fun setHeaderAvatar(initial: String, colorHex: String, onClick: () -> Unit) {
+        binding.header.btnHeaderAction.apply {
+            visibility = View.VISIBLE
+            text = initial
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(colorHex))
+            setTextColor(Color.WHITE)
+            stateListAnimator = null
+            elevation = 0f
+            setOnClickListener { onClick() }
+        }
+    }
+
+    fun navigateToLogin() {
         val navHostFragment = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
