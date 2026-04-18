@@ -36,7 +36,7 @@ class FamiliesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         (requireActivity() as MainActivity).setHeader(
-            title = "Nimons360",
+            title = "Families",
             isBold = true,
             showButton = true,
             buttonText = "Profile"
@@ -96,7 +96,6 @@ class FamiliesFragment : Fragment() {
             binding.btnFilterAll.setTextColor(white)
             binding.btnFilterMyFamilies.setBackgroundColor(white)
             binding.btnFilterMyFamilies.setTextColor(textDark)
-            // Update label section
             binding.tvAllSectionLabel.text = "ALL FAMILIES"
         } else {
             binding.btnFilterMyFamilies.setBackgroundColor(blue)

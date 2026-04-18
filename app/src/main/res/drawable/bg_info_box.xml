@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Background putih kebiruan -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="#E8F4FD" />
+        </shape>
+    </item>
+    <!-- Garis biru kiri -->
+    <item android:right="999dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="3dp" />
+            <solid android:color="@color/fab_blue" />
+        </shape>
+    </item>
+</layer-list>

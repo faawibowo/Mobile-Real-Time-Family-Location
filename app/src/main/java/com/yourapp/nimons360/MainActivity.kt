@@ -31,8 +31,8 @@ class MainActivity : AppCompatActivity() {
 
         binding.bottomNav.setupWithNavController(navController)
 
-        val noHeaderAndNav = setOf(R.id.loginFragment)
-        val noBottomNav = setOf(R.id.familyDetailFragment, R.id.createFamilyFragment)
+        val noHeaderAndNav = setOf(R.id.loginFragment, R.id.createFamilyFragment)
+        val noBottomNav    = setOf(R.id.familyDetailFragment)
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             when (destination.id) {
@@ -87,16 +87,20 @@ class MainActivity : AppCompatActivity() {
             null,
             if (isBold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         )
-        binding.header.btnHeaderBack.visibility = if (showBack) View.VISIBLE else View.GONE
+
         if (showBack) {
-            binding.header.btnHeaderBack.setOnClickListener { onBackClick?.invoke() }
+            binding.header.btnBack.visibility = View.VISIBLE
+            binding.header.btnBack.setOnClickListener { onBackClick?.invoke() }
+        } else {
+            binding.header.btnBack.visibility = View.GONE
         }
+
         binding.header.btnHeaderAction.visibility = if (showButton) View.VISIBLE else View.GONE
         if (showButton) {
             binding.header.btnHeaderAction.text = buttonText
             binding.header.btnHeaderAction.setOnClickListener { onButtonClick?.invoke() }
         }
-    }
+}
 
     fun setHeaderAvatar(initial: String, colorHex: String, onClick: () -> Unit) {
         binding.header.btnHeaderAction.apply {
