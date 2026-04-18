@@ -1,12 +1,14 @@
 package com.yourapp.nimons360.ui.map
 
 import android.Manifest
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -41,7 +43,7 @@ class MapFragment : Fragment() {
         viewModel.onPermissionResult(granted)
         if (granted) {
             setupUserMarker()
-            viewModel.startLocationUpdates()
+            viewModel.startLocationUpdates() // start sending GPS to server once permission granted
         }
     }
 
@@ -57,15 +59,47 @@ class MapFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         (requireActivity() as MainActivity).setHeader(title = "Map", isBold = true)
 
+        // osmdroid requires a user agent to download map tiles
         Configuration.getInstance().userAgentValue = requireContext().packageName
 
+        // creates the map UI
         binding.mapView.setTileSource(TileSourceFactory.MAPNIK)
-        binding.mapView.setMultiTouchControls(true)
+        binding.mapView.setMultiTouchControls(true) // pinch to zoom
         binding.mapView.controller.setZoom(5.0)
-        binding.mapView.controller.setCenter(GeoPoint(-2.5, 118.0))
+        binding.mapView.controller.setCenter(GeoPoint(-2.5, 118.0)) // center on Indonesia
 
+        // tap anywhere on the map to dismiss the info card
+        binding.mapView.setOnClickListener { hideInfoCard() }
+
+        // connect WebSocket and start receiving other members' locations
         viewModel.connect()
 
+        // TEMPORARY TEST — remove after testing
+        val fakeMember = MemberPresencePayload(
+            userId = 999,
+            fullName = "Test User",
+            email = "test@std.stei.itb.ac.id",
+            latitude = -6.9175,
+            longitude = 107.6191,
+            rotation = 45f,
+            batteryLevel = 80,
+            isCharging = false,
+            internetStatus = "wifi"
+        )
+        val fakeMarker = Marker(binding.mapView)
+        fakeMarker.position = GeoPoint(fakeMember.latitude, fakeMember.longitude)
+        val fakeIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_user_arrow)!!.mutate()
+        DrawableCompat.setTint(fakeIcon, Color.parseColor("#FF6F00"))
+        fakeMarker.icon = fakeIcon
+        fakeMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        fakeMarker.setOnMarkerClickListener { _, _ ->
+            showInfoCard(fakeMember)
+            true
+        }
+        binding.mapView.overlays.add(fakeMarker)
+        binding.mapView.invalidate()
+
+        // observe members list and update their markers on the map
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.members.collect { members ->
                 updateMemberMarkers(members)
@@ -96,6 +130,7 @@ class MapFragment : Fragment() {
             }
         }
 
+        // runs permission launcher once screen first appears
         permissionLauncher.launch(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -128,27 +163,54 @@ class MapFragment : Fragment() {
 
     // adds or updates a marker for each family member received from server
     private fun updateMemberMarkers(members: List<MemberPresencePayload>) {
+        // remove markers for members no longer in the list
         val currentIds = members.map { it.userId }.toSet()
         memberMarkers.keys.filter { it !in currentIds }.forEach { id ->
             binding.mapView.overlays.remove(memberMarkers[id])
             memberMarkers.remove(id)
         }
 
+        // add new marker or update existing one
         members.forEach { member ->
             val point = GeoPoint(member.latitude, member.longitude)
             val marker = memberMarkers.getOrPut(member.userId) {
-                Marker(binding.mapView).also { binding.mapView.overlays.add(it) }
+                Marker(binding.mapView).also { m ->
+                    // use same arrow shape as user but tinted orange to distinguish
+                    val icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_user_arrow)!!.mutate()
+                    DrawableCompat.setTint(icon, Color.parseColor("#FF6F00"))
+                    m.icon = icon
+                    m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    binding.mapView.overlays.add(m)
+                }
             }
             marker.position = point
             marker.rotation = member.rotation
-            marker.title = member.fullName
-            marker.snippet = "Battery: ${member.batteryLevel}% | ${member.internetStatus}"
-            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            // tapping a member's pin shows their info card at the bottom
+            marker.setOnMarkerClickListener { _, _ ->
+                showInfoCard(member)
+                true
+            }
         }
 
-        binding.mapView.invalidate()
+        binding.mapView.invalidate() // redraw map with updated markers
     }
 
+    // shows the info card at the bottom with the tapped member's details
+    private fun showInfoCard(member: MemberPresencePayload) {
+        binding.memberName.text = member.fullName
+        binding.memberEmail.text = member.email
+        binding.memberLocation.text = "Lat: %.4f, Lon: %.4f".format(member.latitude, member.longitude)
+        binding.memberBattery.text = "Battery: ${member.batteryLevel}%"
+        binding.memberInternet.text = "Internet: ${member.internetStatus}"
+        binding.memberInfoCard.visibility = View.VISIBLE
+    }
+
+    // hides the info card (e.g. when user taps elsewhere on the map)
+    private fun hideInfoCard() {
+        binding.memberInfoCard.visibility = View.GONE
+    }
+
+    // activity/fragment listener - pause map tiles when screen goes to background
     override fun onResume() {
         super.onResume()
         binding.mapView.onResume()
@@ -159,9 +221,10 @@ class MapFragment : Fragment() {
         binding.mapView.onPause()
     }
 
+    // clean up if fragment is destroyed
     override fun onDestroyView() {
         super.onDestroyView()
-        viewModel.disconnect()
+        viewModel.disconnect() // close WebSocket and stop sensors
         _binding = null
     }
 }
