@@ -23,7 +23,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginBottom="12dp"
-            app:cardBackgroundColor="#FDEEEE"
+            app:cardBackgroundColor="@color/family_code_bg"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp">
 
@@ -39,7 +39,7 @@
             android:id="@+id/tvFamilyName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#000000"
+            android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:textColor="#757575"
+            android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 
         <LinearLayout

@@ -38,7 +38,7 @@ class FamiliesFragment : Fragment() {
         (requireActivity() as MainActivity).setHeader(
             title = "Families",
             isBold = true,
-            showButton = true,
+            showButton = false,
             buttonText = "Profile"
         )
         setupAdapters()

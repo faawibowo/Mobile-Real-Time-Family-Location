@@ -36,8 +36,8 @@
         app:boxCornerRadiusTopEnd="12dp"
         app:boxCornerRadiusBottomStart="12dp"
         app:boxCornerRadiusBottomEnd="12dp"
-        app:boxStrokeColor="#BDBDBD"
-        app:hintTextColor="#757575">
+        app:boxStrokeColor="@color/fab_blue"
+        app:hintTextColor="@color/text_secondary">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etFullName"
@@ -56,9 +56,10 @@
         android:layout_marginTop="20dp"
         android:text="Save"
         android:textStyle="bold"
+        android:textColor="#FFFFFF"
         android:paddingTop="14dp"
         android:paddingBottom="14dp"
-        app:backgroundTint="#1A1A1A"
+        app:backgroundTint="@color/detail_header_bg"
         app:cornerRadius="12dp" />
 
     <com.google.android.material.button.MaterialButton
@@ -70,10 +71,8 @@
         android:textStyle="bold"
         android:paddingTop="14dp"
         android:paddingBottom="14dp"
-        app:backgroundTint="#F5F5F5"
-        android:textColor="#757575"
-        app:cornerRadius="12dp"
-        app:strokeColor="#E0E0E0"
-        app:strokeWidth="1dp" />
+        app:backgroundTint="#E53935"
+        android:textColor="#FFFFFF"
+        app:cornerRadius="12dp" />
 
 </LinearLayout>
