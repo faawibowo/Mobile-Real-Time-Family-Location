@@ -8,7 +8,9 @@ import com.yourapp.nimons360.data.model.PresencePayload
 import com.yourapp.nimons360.data.model.ServerMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -31,7 +33,23 @@ class WebSocketClient {
     private val _messages = MutableSharedFlow<MemberPresencePayload>(extraBufferCapacity = 64)
     val messages: SharedFlow<MemberPresencePayload> = _messages
 
+    private var currentToken: String? = null
+    private var isIntentionallyClosed = false
+    private var reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
+    private var reconnectJob: Job? = null
+
+    companion object {
+        private const val INITIAL_RECONNECT_DELAY_MS = 1_000L
+        private const val MAX_RECONNECT_DELAY_MS = 30_000L
+    }
+
     fun connect(token: String) {
+        currentToken = token
+        isIntentionallyClosed = false
+        openWebSocket(token)
+    }
+
+    private fun openWebSocket(token: String) {
         val request = Request.Builder()
             .url("wss://mad.labpro.hmif.dev/ws/live")
             .addHeader("Authorization", "Bearer $token") // JWT auth in handshake header
@@ -39,6 +57,7 @@ class WebSocketClient {
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS // reset backoff on successful connect
                 // connection established
             }
 
@@ -55,9 +74,19 @@ class WebSocketClient {
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                // connection dropped - ViewModel will handle reconnect logic
+                if (!isIntentionallyClosed) scheduleReconnect()
             }
         })
+    }
+
+    private fun scheduleReconnect() {
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(reconnectDelayMs)
+            reconnectDelayMs = minOf(reconnectDelayMs * 2, MAX_RECONNECT_DELAY_MS)
+            val token = currentToken ?: return@launch
+            openWebSocket(token)
+        }
     }
 
     // serialize payload to JSON and send to server
@@ -76,6 +105,8 @@ class WebSocketClient {
     }
 
     fun disconnect() {
+        isIntentionallyClosed = true
+        reconnectJob?.cancel()
         webSocket?.close(1000, "Closing")
         webSocket = null
     }
