@@ -8,6 +8,7 @@ import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import com.yourapp.nimons360.data.api.ApiService
 import com.yourapp.nimons360.data.model.DiscoverFamily
+import com.yourapp.nimons360.data.model.MemberFull
 import com.yourapp.nimons360.data.model.MyFamily
 import com.yourapp.nimons360.utils.TokenManager
 import kotlinx.coroutines.launch
@@ -35,6 +36,11 @@ class HomeViewModel(
         name.firstOrNull()?.toString()?.uppercase() ?: ""
     }
 
+    private val _avatarColor = MutableLiveData<String>().apply {
+        value = AVATAR_COLORS[kotlin.math.abs(tokenManager.getUserId()) % AVATAR_COLORS.size]
+    }
+    val avatarColor: LiveData<String> = _avatarColor
+
     private val _errorMessage = MutableLiveData<String>()
     val errorMessage: LiveData<String> = _errorMessage
 
@@ -46,7 +52,9 @@ class HomeViewModel(
                     val user = response.body()?.data
                     user?.let {
                         tokenManager.saveFullName(it.fullName)
+                        tokenManager.saveUserId(it.id)
                         _fullName.value = it.fullName
+                        _avatarColor.value = AVATAR_COLORS[kotlin.math.abs(it.id) % AVATAR_COLORS.size]
                     }
                 }
             } catch (e: Exception) {

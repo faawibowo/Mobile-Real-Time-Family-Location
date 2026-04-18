@@ -6,12 +6,14 @@ import com.yourapp.nimons360.data.api.ApiClient
 import com.yourapp.nimons360.ui.create_family.CreateFamilyViewModel
 import com.yourapp.nimons360.ui.family_detail.FamilyDetailViewModel
 import com.yourapp.nimons360.ui.home.HomeViewModel
+import com.yourapp.nimons360.ui.profile.ProfileModelView
 import com.yourapp.nimons360.utils.TokenManager
 
 class ViewModelFactory(private val tokenManager: TokenManager) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val apiService = ApiClient.getApiService(tokenManager)
-        return when {
+      @Suppress("UNCHECKED_CAST")  
+      return when {
             modelClass.isAssignableFrom(HomeViewModel::class.java) ->
                 HomeViewModel(apiService, tokenManager) as T
             modelClass.isAssignableFrom(FamilyDetailViewModel::class.java) ->

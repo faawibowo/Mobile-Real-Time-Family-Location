@@ -40,7 +40,6 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -53,16 +52,22 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.9")
     implementation("androidx.navigation:navigation-fragment-ktx:2.8.9")
     implementation("androidx.navigation:navigation-ui-ktx:2.8.9")
-    implementation("androidx.fragment:fragment-ktx:1.8.5")          
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.cardview)
 
-    // Room 
+    // Web Socket
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.code.gson:gson:2.10.1")
+
+    // Room
     val room_version = "2.7.0"
     implementation("androidx.room:room-runtime:$room_version")
     implementation("androidx.room:room-ktx:$room_version")
-    ksp("androidx.room:room-compiler:$room_version")           
+    ksp("androidx.room:room-compiler:$room_version")
 
     // Networking
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
@@ -71,13 +76,17 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
     // Image loading
-    implementation("io.coil-kt:coil:2.6.0")              
+    implementation("io.coil-kt:coil:2.6.0")
 
     // Material
-    implementation("com.google.android.material:material:1.12.0")  
+    implementation("com.google.android.material:material:1.12.0")
 
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+
+    // Map
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     // Testing
     testImplementation(libs.junit)
