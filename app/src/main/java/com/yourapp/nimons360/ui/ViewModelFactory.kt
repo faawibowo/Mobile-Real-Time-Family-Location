@@ -20,6 +20,8 @@ class ViewModelFactory(private val tokenManager: TokenManager) : ViewModelProvid
                 FamilyDetailViewModel(apiService) as T
             modelClass.isAssignableFrom(CreateFamilyViewModel::class.java) ->
                 CreateFamilyViewModel(apiService) as T
+            modelClass.isAssignableFrom(ProfileModelView::class.java) ->
+                ProfileModelView(apiService, tokenManager) as T
             else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
         }
     }

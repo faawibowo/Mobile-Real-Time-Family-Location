@@ -3,10 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_screen"
+    android:clipToPadding="false"
     android:gravity="top"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:clipToPadding="false">
+    android:padding="24dp">
 
     <TextView
         android:id="@+id/textView"
@@ -15,6 +16,14 @@
         android:text="MY FAMILIES"
         android:textSize="16sp"
         android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/pbMyFamilies"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:visibility="visible" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvMyFamilies"
@@ -49,14 +58,23 @@
         android:textStyle="bold" />
 
 
+    <ProgressBar
+        android:id="@+id/pbDiscover"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="15dp"
+        android:visibility="visible" />
+
     <androidx.cardview.widget.CardView
+        android:id="@+id/cardDiscover"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="15dp"
+        android:visibility="gone"
         app:cardCornerRadius="16dp"
         app:cardElevation="8dp"
-        app:cardMaxElevation="10dp"
-        >
+        app:cardMaxElevation="10dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvDiscover"

@@ -3,6 +3,12 @@
 
     <style name="Theme.Nimons360" parent="Theme.MaterialComponents.Light.NoActionBar" />
 
+    <style name="Theme.Nimons360.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+
     <style name="RoundedImage" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">40dp</item>

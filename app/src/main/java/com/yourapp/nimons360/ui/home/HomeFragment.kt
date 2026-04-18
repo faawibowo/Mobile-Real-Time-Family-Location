@@ -93,6 +93,20 @@ class HomeFragment : Fragment() {
             }
         }
 
+        viewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
+            if (isLoading) {
+                binding.pbMyFamilies.visibility = View.VISIBLE
+                binding.rvMyFamilies.visibility = View.GONE
+                binding.tvEmptyFamilies.visibility = View.GONE
+                binding.pbDiscover.visibility = View.VISIBLE
+                binding.cardDiscover.visibility = View.GONE
+            } else {
+                binding.pbMyFamilies.visibility = View.GONE
+                binding.pbDiscover.visibility = View.GONE
+                binding.cardDiscover.visibility = View.VISIBLE
+            }
+        }
+
         viewModel.fetchMyFamilies()
         viewModel.fetchUserProfile()
         viewModel.fetchDiscoverFamilies()
