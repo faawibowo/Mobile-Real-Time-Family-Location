@@ -46,6 +46,13 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     private var currentLng = 0.0
     private var currentRotation = 0f
 
+    // exposed so MapFragment can update the user's marker
+    private val _userLocation = MutableStateFlow<Pair<Double, Double>?>(null)
+    val userLocation: StateFlow<Pair<Double, Double>?> = _userLocation
+
+    private val _userRotation = MutableStateFlow(0f)
+    val userRotation: StateFlow<Float> = _userRotation
+
     private var locationManager: LocationManager? = null
     private var sensorManager: SensorManager? = null
     private var sendJob: Job? = null
@@ -96,16 +103,15 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         val rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         sensorManager?.registerListener(sensorListener, rotationSensor, SensorManager.SENSOR_DELAY_NORMAL)
 
-        // request GPS updates every 1 second
-        try {
-            locationManager?.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER,
-                1000L,
-                0f,
-                locationListener
-            )
-        } catch (e: SecurityException) {
-            // permission not granted yet, will retry when permission is granted
+        // request GPS updates every 1 second (also NETWORK as fallback for emulator)
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
+            try {
+                if (locationManager?.isProviderEnabled(provider) == true) {
+                    locationManager?.requestLocationUpdates(provider, 1000L, 0f, locationListener)
+                }
+            } catch (e: SecurityException) {
+                // permission not granted
+            }
         }
 
         // send our presence + ping to server every second
@@ -141,6 +147,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     private val locationListener = LocationListener { location ->
         currentLat = location.latitude
         currentLng = location.longitude
+        _userLocation.value = Pair(currentLat, currentLng)
     }
 
     // updates currentRotation whenever device orientation changes
@@ -153,6 +160,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 SensorManager.getOrientation(rotationMatrix, orientation)
                 // orientation[0] is azimuth (compass heading) in radians, convert to degrees
                 currentRotation = Math.toDegrees(orientation[0].toDouble()).toFloat()
+                _userRotation.value = currentRotation
             }
         }
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
