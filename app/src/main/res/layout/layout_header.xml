@@ -19,17 +19,8 @@
         android:src="@drawable/ic_arrow_back"
         android:visibility="gone" />
 
-    <ImageButton
-        android:id="@+id/btnHeaderBack"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginEnd="8dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Back"
-        android:src="@drawable/ic_back"
-        android:visibility="gone" />
 
-    <TextView
+<TextView
         android:id="@+id/tvHeaderTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
