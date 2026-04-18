@@ -1,14 +1,17 @@
 package com.yourapp.nimons360.ui.map
 
 import android.Manifest
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -70,34 +73,10 @@ class MapFragment : Fragment() {
 
         // tap anywhere on the map to dismiss the info card
         binding.mapView.setOnClickListener { hideInfoCard() }
+        binding.btnCloseInfoCard.setOnClickListener { hideInfoCard() }
 
         // connect WebSocket and start receiving other members' locations
         viewModel.connect()
-
-        // TEMPORARY TEST — remove after testing
-        val fakeMember = MemberPresencePayload(
-            userId = 999,
-            fullName = "Test User",
-            email = "test@std.stei.itb.ac.id",
-            latitude = -6.9175,
-            longitude = 107.6191,
-            rotation = 45f,
-            batteryLevel = 80,
-            isCharging = false,
-            internetStatus = "wifi"
-        )
-        val fakeMarker = Marker(binding.mapView)
-        fakeMarker.position = GeoPoint(fakeMember.latitude, fakeMember.longitude)
-        val fakeIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_user_arrow)!!.mutate()
-        DrawableCompat.setTint(fakeIcon, Color.parseColor("#FF6F00"))
-        fakeMarker.icon = fakeIcon
-        fakeMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-        fakeMarker.setOnMarkerClickListener { _, _ ->
-            showInfoCard(fakeMember)
-            true
-        }
-        binding.mapView.overlays.add(fakeMarker)
-        binding.mapView.invalidate()
 
         // observe members list and update their markers on the map
         viewLifecycleOwner.lifecycleScope.launch {
@@ -175,11 +154,8 @@ class MapFragment : Fragment() {
             val point = GeoPoint(member.latitude, member.longitude)
             val marker = memberMarkers.getOrPut(member.userId) {
                 Marker(binding.mapView).also { m ->
-                    // use same arrow shape as user but tinted orange to distinguish
-                    val icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_user_arrow)!!.mutate()
-                    DrawableCompat.setTint(icon, Color.parseColor("#FF6F00"))
-                    m.icon = icon
-                    m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    m.icon = buildInitialsMarker(member.fullName)
+                    m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                     binding.mapView.overlays.add(m)
                 }
             }
@@ -193,6 +169,59 @@ class MapFragment : Fragment() {
         }
 
         binding.mapView.invalidate() // redraw map with updated markers
+    }
+
+    // builds a circular bitmap marker with the member's initials
+    private fun buildInitialsMarker(fullName: String): BitmapDrawable {
+        val size = resources.getDimensionPixelSize(R.dimen.marker_size) // 48dp
+        val bitmap = Bitmap.createBitmap(size, size + size / 4, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FF6F00")
+            style = Paint.Style.FILL
+        }
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.06f
+        }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = size * 0.38f
+            textAlign = Paint.Align.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val tailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FF6F00")
+            style = Paint.Style.FILL
+        }
+
+        val cx = size / 2f
+        val cy = size / 2f
+        val radius = size / 2f - strokePaint.strokeWidth
+
+        // circle body
+        canvas.drawCircle(cx, cy, radius, circlePaint)
+        canvas.drawCircle(cx, cy, radius, strokePaint)
+
+        // small downward triangle as a "pin tail"
+        val tailPath = android.graphics.Path().apply {
+            moveTo(cx - size * 0.12f, cy + radius - 2f)
+            lineTo(cx + size * 0.12f, cy + radius - 2f)
+            lineTo(cx, size.toFloat() + size / 4f)
+            close()
+        }
+        canvas.drawPath(tailPath, tailPaint)
+
+        // initials (up to 2 letters)
+        val initials = fullName.trim().split(" ")
+            .filter { it.isNotEmpty() }
+            .take(2)
+            .joinToString("") { it[0].uppercaseChar().toString() }
+        canvas.drawText(initials, cx, cy - (textPaint.ascent() + textPaint.descent()) / 2f, textPaint)
+
+        return BitmapDrawable(resources, bitmap)
     }
 
     // shows the info card at the bottom with the tapped member's details
