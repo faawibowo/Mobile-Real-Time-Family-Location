@@ -3,22 +3,36 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="#FFFFFF">
+    android:background="#FFFFFF"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal|top"
         android:orientation="vertical"
-        android:padding="32dp"
-        android:gravity="center_horizontal">
+        android:paddingStart="32dp"
+        android:paddingLeft="32dp"
+        android:paddingTop="70dp"
+        android:paddingEnd="32dp"
+        android:paddingRight="32dp"
+        android:paddingBottom="32dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/imageView3"
+            android:layout_width="171dp"
+            android:layout_height="170dp"
+            android:adjustViewBounds="true"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/RoundedImage"
+            app:srcCompat="@mipmap/img1" />
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="64dp"
-            android:text="Welcome"
+            android:layout_marginTop="25dp"
+            android:text="Nimons360"
             android:textColor="#212121"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -26,18 +40,22 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Log in to your Nimons360 account"
+            android:layout_marginBottom="48dp"
+            android:text="Stay connected with those who matter"
             android:textColor="#757575"
-            android:textSize="14sp"
-            android:layout_marginBottom="48dp" />
+            android:textSize="14sp" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Email Address"
             android:layout_marginBottom="16dp"
-            app:boxStrokeColor="#6200EE">
+            android:hint="Email Address"
+            app:boxCornerRadiusBottomEnd="20dp"
+            app:boxCornerRadiusBottomStart="20dp"
+            app:boxCornerRadiusTopEnd="20dp"
+            app:boxCornerRadiusTopStart="20dp"
+            app:boxStrokeColor="#2290E8">
 
             <EditText
                 android:id="@+id/editTextTextEmailAddress"
@@ -46,7 +64,6 @@
                 android:layout_weight="1"
                 android:ems="10"
                 android:inputType="textEmailAddress" />
-
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -54,8 +71,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Password"
-            app:passwordToggleEnabled="true"
-            app:boxStrokeColor="#6200EE">
+            app:boxCornerRadiusBottomEnd="20dp"
+            app:boxCornerRadiusBottomStart="20dp"
+            app:boxCornerRadiusTopEnd="20dp"
+            app:boxCornerRadiusTopStart="20dp"
+            app:boxStrokeColor="#2290E8"
+            app:passwordToggleEnabled="true">
 
             <EditText
                 android:id="@+id/editTextTextPassword"
@@ -72,11 +93,13 @@
             android:layout_height="60dp"
             android:layout_marginTop="32dp"
             android:text="LOGIN"
-            android:textSize="16sp"
+            android:textColor="#FFFFFF"
 
-            app:backgroundTint="#2196F3" android:textColor="#FFFFFF" app:cornerRadius="100dp" app:elevation="4dp"
-            app:iconGravity="textStart"
-            />
+            android:textSize="16sp"
+            app:backgroundTint="#2196F3"
+            app:cornerRadius="100dp"
+            app:elevation="4dp"
+            app:iconGravity="textStart" />
 
     </LinearLayout>
 </ScrollView>
