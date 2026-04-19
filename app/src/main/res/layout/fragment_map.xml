@@ -10,7 +10,20 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- user info card — shown when a member's pin is tapped -->
+    <!-- FAB: long-press hint & toggle favorites -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabFavorite"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:layout_marginBottom="80dp"
+        android:contentDescription="My favorite locations"
+        android:src="@drawable/ic_star_marker"
+        app:backgroundTint="@color/fab_blue"
+        app:tint="@color/white" />
+
+    <!-- user info card — sama seperti sebelumnya -->
     <androidx.cardview.widget.CardView
         android:id="@+id/memberInfoCard"
         android:layout_width="match_parent"
