@@ -1,11 +1,97 @@
-/api/families:
+openapi: "3.0.3"
+info:
+  title: Nimons360 API
+  version: "1.0.0"
+  description: REST API contract for the Nimons360 Android app (IF3210 2026)
+
+servers:
+  - url: https://mad.labpro.hmif.dev
+
+paths:
+  /api/login:
+    post:
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: "13522084@std.stei.itb.ac.id"
+                password:
+                  type: string
+                  example: "13522084"
+      responses:
+        '200':
+          description: Login successful, returns JWT token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                      expiresAt:
+                        type: string
+                        format: date-time
+                      user:
+                        $ref: '#/components/schemas/UserProfile'
+
+  /api/me:
     get:
-      summary: Mengambil semua daftar family
+      summary: Get current user profile
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Berhasil mengambil semua family
+          description: Returns the logged-in user's profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserProfile'
+    patch:
+      summary: Update current user's display name
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName]
+              properties:
+                fullName:
+                  type: string
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserProfile'
+
+  /api/families:
+    get:
+      summary: Get all families (basic info)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Returns list of all families
           content:
             application/json:
               schema:
@@ -16,7 +102,7 @@
                     items:
                       $ref: '#/components/schemas/FamilyBasic'
     post:
-      summary: Membuat family baru
+      summary: Create a new family
       security:
         - bearerAuth: []
       requestBody:
@@ -25,6 +111,7 @@
           application/json:
             schema:
               type: object
+              required: [name, iconUrl]
               properties:
                 name:
                   type: string
@@ -32,7 +119,7 @@
                   type: string
       responses:
         '200':
-          description: Berhasil membuat family
+          description: Family created, creator is automatically a member
           content:
             application/json:
               schema:
@@ -43,12 +130,12 @@
 
   /api/me/families:
     get:
-      summary: Mengambil daftar family milik pengguna yang sedang login
+      summary: Get families the current user has joined
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Berhasil mengambil family milik pengguna
+          description: Returns user's joined families with member details and family code
           content:
             application/json:
               schema:
@@ -61,12 +148,12 @@
 
   /api/families/discover:
     get:
-      summary: Mengambil 5 family secara acak (Discover)
+      summary: Get 5 random families for discovery
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Berhasil mengambil discover families
+          description: Returns 5 random families the user hasn't joined, with censored member info
           content:
             application/json:
               schema:
@@ -79,7 +166,7 @@
 
   /api/families/{familyId}:
     get:
-      summary: Mengambil detail suatu family berdasarkan ID
+      summary: Get family detail by ID
       security:
         - bearerAuth: []
       parameters:
@@ -90,7 +177,7 @@
             type: integer
       responses:
         '200':
-          description: Berhasil mengambil detail family
+          description: Returns family detail. Member info is censored if the user is not a member.
           content:
             application/json:
               schema:
@@ -101,7 +188,7 @@
 
   /api/families/join:
     post:
-      summary: Bergabung ke dalam suatu family
+      summary: Join a family using family ID and code
       security:
         - bearerAuth: []
       requestBody:
@@ -110,6 +197,7 @@
           application/json:
             schema:
               type: object
+              required: [familyId, familyCode]
               properties:
                 familyId:
                   type: integer
@@ -117,7 +205,7 @@
                   type: string
       responses:
         '200':
-          description: Berhasil bergabung
+          description: Successfully joined the family
           content:
             application/json:
               schema:
@@ -131,7 +219,7 @@
 
   /api/families/leave:
     post:
-      summary: Keluar dari family
+      summary: Leave a family
       security:
         - bearerAuth: []
       requestBody:
@@ -140,12 +228,13 @@
           application/json:
             schema:
               type: object
+              required: [familyId]
               properties:
                 familyId:
                   type: integer
       responses:
         '200':
-          description: Berhasil keluar
+          description: Successfully left the family
           content:
             application/json:
               schema:
@@ -163,59 +252,117 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
   schemas:
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        nim:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
     FamilyBasic:
       type: object
       properties:
-        id: { type: integer }
-        name: { type: string }
-        iconUrl: { type: string }
+        id:
+          type: integer
+        name:
+          type: string
+        iconUrl:
+          type: string
+
     MyFamily:
       type: object
       properties:
-        id: { type: integer }
-        name: { type: string }
-        iconUrl: { type: string }
-        familyCode: { type: string }
-        createdAt: { type: string }
-        updatedAt: { type: string }
+        id:
+          type: integer
+        name:
+          type: string
+        iconUrl:
+          type: string
+        familyCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
         members:
           type: array
           items:
             type: object
             properties:
-              id: { type: integer }
-              fullName: { type: string }
-              email: { type: string }
-              joinedAt: { type: string }
+              id:
+                type: integer
+              fullName:
+                type: string
+              email:
+                type: string
+              joinedAt:
+                type: string
+                format: date-time
+
     DiscoverFamily:
       type: object
       properties:
-        id: { type: integer }
-        name: { type: string }
-        iconUrl: { type: string }
-        createdAt: { type: string }
+        id:
+          type: integer
+        name:
+          type: string
+        iconUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
         members:
           type: array
           items:
             type: object
             properties:
-              fullName: { type: string }
-              email: { type: string }
+              fullName:
+                type: string
+              email:
+                type: string
+
     FamilyDetail:
       type: object
       properties:
-        id: { type: integer }
-        name: { type: string }
-        iconUrl: { type: string }
-        isMember: { type: boolean }
-        familyCode: { type: string, nullable: true }
-        createdAt: { type: string }
-        updatedAt: { type: string, nullable: true }
+        id:
+          type: integer
+        name:
+          type: string
+        iconUrl:
+          type: string
+        isMember:
+          type: boolean
+        familyCode:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
         members:
           type: array
           items:
             type: object
             properties:
-              fullName: { type: string }
-              email: { type: string }
+              fullName:
+                type: string
+              email:
+                type: string
