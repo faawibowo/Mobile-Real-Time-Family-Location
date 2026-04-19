@@ -34,16 +34,16 @@ class LivestreamActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLivestreamBinding
     private lateinit var tokenManager: TokenManager
 
-    // agora engine - ini yang handle semua urusan video call
+    // agora engine - handles all the video streaming stuff
     private var rtcEngine: RtcEngine? = null
 
-    // websocket buat broadcast ke family member bahwa kita lagi live
-    // ini cuma dipake di mode broadcaster
+    // websocket to broadcast our live status to family members
+    // only used in broadcaster mode
     private val presenceWebSocket = WebSocketClient()
     private val presenceScope = CoroutineScope(Dispatchers.IO)
     private var presenceJob: Job? = null
 
-    // baca dari intent yang dikirim FamilyDetailFragment
+    // read from the intent sent by FamilyDetailFragment
     private val role by lazy { intent.getStringExtra(EXTRA_ROLE) ?: ROLE_AUDIENCE }
     private val channelName by lazy { intent.getStringExtra(EXTRA_CHANNEL) ?: "" }
     private val isBroadcaster get() = role == ROLE_BROADCASTER
@@ -55,11 +55,11 @@ class LivestreamActivity : AppCompatActivity() {
 
         tokenManager = TokenManager(applicationContext)
 
-        // setup tombol stop
+        // set stop button text based on role
         binding.btnStop.text = if (isBroadcaster) "Stop Streaming" else "Stop Watching"
         binding.btnStop.setOnClickListener { finish() }
 
-        // kalau broadcaster, update StreamingState supaya MapViewModel juga tau kita lagi live
+        // update StreamingState so MapViewModel also broadcasts isStreaming = true if it's running
         if (isBroadcaster) {
             StreamingState.isStreaming = true
             StreamingState.channelName = channelName
@@ -68,27 +68,26 @@ class LivestreamActivity : AppCompatActivity() {
         initAgora()
         joinChannel()
 
-        // broadcaster perlu kirim presence ke WebSocket tiap detik
-        // biar family member di FamilyDetailFragment bisa tau kita lagi live
+        // broadcaster needs to send presence every second so family members can see the LIVE badge
         if (isBroadcaster) startPresenceBroadcast()
     }
 
     private fun initAgora() {
         val handler = object : IRtcEngineEventHandler() {
 
-            // kita berhasil join channel
+            // we successfully joined the channel
             override fun onJoinChannelSuccess(channel: String, uid: Int, elapsed: Int) {
                 runOnUiThread {
                     binding.tvStatus.text = if (isBroadcaster) "● Live" else "Joining stream..."
                 }
-                // kalau broadcaster, langsung setup kamera setelah join
+                // start camera preview right after joining
                 if (isBroadcaster) {
                     runOnUiThread { setupLocalVideo() }
                 }
             }
 
-            // ada broadcaster yang join - ini callback yang penting buat penonton
-            // pas broadcaster masuk, baru kita bisa setup video-nya
+            // a broadcaster joined the channel - important for audience side
+            // we can only set up remote video after this fires
             override fun onUserJoined(uid: Int, elapsed: Int) {
                 runOnUiThread {
                     binding.tvStatus.text = "Watching stream"
@@ -96,7 +95,7 @@ class LivestreamActivity : AppCompatActivity() {
                 }
             }
 
-            // broadcaster cabut atau internet-nya putus
+            // broadcaster left or lost connection
             override fun onUserOffline(uid: Int, reason: Int) {
                 runOnUiThread {
                     Toast.makeText(this@LivestreamActivity, "Stream ended", Toast.LENGTH_SHORT).show()
@@ -104,7 +103,7 @@ class LivestreamActivity : AppCompatActivity() {
                 }
             }
 
-            // error dari agora - tampilin aja kodenya buat debugging
+            // something went wrong - show the error code for debugging
             override fun onError(err: Int) {
                 runOnUiThread {
                     Toast.makeText(this@LivestreamActivity, "Agora error: $err", Toast.LENGTH_SHORT).show()
@@ -112,7 +111,7 @@ class LivestreamActivity : AppCompatActivity() {
             }
         }
 
-        // buat RtcEngine dengan App ID dari local.properties
+        // create the engine using App ID from local.properties
         rtcEngine = RtcEngine.create(applicationContext, BuildConfig.AGORA_APP_ID, handler)
 
         rtcEngine?.apply {
@@ -130,17 +129,17 @@ class LivestreamActivity : AppCompatActivity() {
             channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
             clientRoleType = if (isBroadcaster) Constants.CLIENT_ROLE_BROADCASTER
                              else Constants.CLIENT_ROLE_AUDIENCE
-            // broadcaster publish kamera dan mic, audience cukup subscribe aja
+            // broadcaster publishes camera + mic, audience just subscribes
             publishCameraTrack = isBroadcaster
             publishMicrophoneTrack = isBroadcaster
             autoSubscribeVideo = !isBroadcaster
             autoSubscribeAudio = !isBroadcaster
         }
-        // null = no token, ini mode testing, cukup buat project ini
+        // null token = testing mode (no certificate), fine for this project
         rtcEngine?.joinChannel(null, channelName, 0, options)
     }
 
-    // setup preview kamera lokal untuk broadcaster
+    // show local camera preview for the broadcaster
     private fun setupLocalVideo() {
         val surfaceView = SurfaceView(this)
         binding.videoContainer.removeAllViews()
@@ -149,7 +148,7 @@ class LivestreamActivity : AppCompatActivity() {
         rtcEngine?.startPreview()
     }
 
-    // setup video dari broadcaster untuk penonton
+    // show incoming video from the broadcaster for the audience
     private fun setupRemoteVideo(uid: Int) {
         val surfaceView = SurfaceView(this)
         binding.videoContainer.removeAllViews()
@@ -157,8 +156,8 @@ class LivestreamActivity : AppCompatActivity() {
         rtcEngine?.setupRemoteVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_HIDDEN, uid))
     }
 
-    // kirim presence ke WebSocket setiap detik dengan metadata isStreaming = true
-    // ini yang bikin badge LIVE muncul di FamilyDetail semua family member yang online
+    // send presence to WebSocket every second with isStreaming = true in metadata
+    // this is what makes the LIVE badge show up on family members' screens
     private fun startPresenceBroadcast() {
         val token = tokenManager.getToken() ?: return
         presenceWebSocket.connect(token)
@@ -169,8 +168,7 @@ class LivestreamActivity : AppCompatActivity() {
                 presenceWebSocket.sendPresence(
                     PresencePayload(
                         name = name,
-                        // lat/lng/rotation kita kosongin karena ini bukan update lokasi
-                        // yang penting metadata-nya ada isStreaming dan channelName
+                        // we don't care about location here, just the metadata
                         latitude = 0.0,
                         longitude = 0.0,
                         rotation = 0f,
@@ -191,18 +189,18 @@ class LivestreamActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
 
-        // reset streaming state supaya presence berhenti nyebarin info live
+        // clear streaming state so presence stops including the live info
         if (isBroadcaster) {
             StreamingState.isStreaming = false
             StreamingState.channelName = ""
         }
 
-        // stop kirim presence dan tutup WebSocket
+        // stop sending presence and close the WebSocket
         presenceJob?.cancel()
         presenceScope.cancel()
         presenceWebSocket.disconnect()
 
-        // bersiin agora
+        // clean up agora
         rtcEngine?.apply {
             stopPreview()
             leaveChannel()

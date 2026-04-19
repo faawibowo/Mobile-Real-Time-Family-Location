@@ -57,7 +57,7 @@ class FamilyDetailFragment : Fragment() {
     private var joinTilCode: TextInputLayout? = null
     private var joinBtnJoin: MaterialButton? = null
 
-    // launcher buat minta izin kamera + mikrofon sebelum mulai stream
+    // ask for camera + mic permissions before going live
     private val streamPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { perms ->
@@ -66,7 +66,7 @@ class FamilyDetailFragment : Fragment() {
         if (granted) {
             launchBroadcast()
         } else {
-            Toast.makeText(requireContext(), "Butuh izin kamera dan mikrofon buat live", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Camera and microphone permission required to go live", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -93,7 +93,7 @@ class FamilyDetailFragment : Fragment() {
     }
 
     private fun setupRecyclerView() {
-        // kasih callback ke adapter - kalau user klik badge LIVE maka langsung buka stream-nya
+        // pass the watch callback so tapping LIVE badge opens the stream directly
         memberAdapter = MemberAdapter(
             currentUserEmail = null,
             onWatchLive = { channelName -> launchWatchStream(channelName) }
@@ -116,8 +116,8 @@ class FamilyDetailFragment : Fragment() {
         }
 
         viewModel.currentUserEmail.observe(viewLifecycleOwner) { email ->
-            // rebuild adapter dengan email yang bener buat badge "You"
-            // jangan lupa kasih lagi callback dan live state supaya ga hilang
+            // rebuild adapter with the correct email for the "You" badge
+            // make sure to re-attach the callback and live state so they don't get lost
             memberAdapter = MemberAdapter(
                 currentUserEmail = email,
                 onWatchLive = { channelName -> launchWatchStream(channelName) }
@@ -147,7 +147,7 @@ class FamilyDetailFragment : Fragment() {
             if (detail.isMember) renderAsMember(detail) else renderAsNonMember(detail)
         }
 
-        // setiap ada update siapa yang lagi live, langsung update adapter
+        // whenever live map updates, push it to the adapter right away
         viewModel.liveStreamingMap.observe(viewLifecycleOwner) { liveMap ->
             memberAdapter.updateLiveState(liveMap)
         }
@@ -191,7 +191,7 @@ class FamilyDetailFragment : Fragment() {
         }
     }
 
-    // Render state: sudah member
+    // render state: already a member
     private fun renderAsMember(detail: FamilyDetail) {
         binding.badgeNotMember.visibility = View.GONE
         binding.sectionFamilyCode.visibility = View.VISIBLE

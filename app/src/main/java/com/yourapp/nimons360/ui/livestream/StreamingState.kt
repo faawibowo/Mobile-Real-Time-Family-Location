@@ -1,8 +1,8 @@
 package com.yourapp.nimons360.ui.livestream
 
-// objek singleton buat nyimpen state streaming secara global
-// ini dipake sama MapViewModel dan LivestreamActivity biar keduanya konsisten
-// kalau LivestreamActivity aktif, MapViewModel juga ikutan broadcast isStreaming = true
+// global singleton to keep track of whether we're currently streaming
+// both MapViewModel and LivestreamActivity read/write this
+// so if the map is also running, it'll pick up the streaming state too
 object StreamingState {
     @Volatile var isStreaming = false
     @Volatile var channelName = ""

@@ -9,17 +9,17 @@ import com.yourapp.nimons360.data.model.MemberBasic
 
 class MemberAdapter(
     private val currentUserEmail: String?,
-    // callback yang dipanggil kalau user klik badge LIVE - dikasih channel name-nya buat join stream
+    // callback fired when user taps the LIVE badge - passes the channel name to join
     private val onWatchLive: (channelName: String) -> Unit = {}
 ) : RecyclerView.Adapter<MemberAdapter.ViewHolder>() {
 
     private val members = mutableListOf<MemberBasic>()
 
-    // map dari email ke channel name untuk member yang lagi live
-    // diupdate dari FamilyDetailFragment setiap kali viewModel.liveStreamingMap berubah
+    // maps email -> channel name for members who are currently live
+    // updated from FamilyDetailFragment whenever viewModel.liveStreamingMap changes
     private var liveChannelMap: Map<String, String> = emptyMap()
 
-    // Warna avatar bergiliran
+    // rotating avatar colors
     private val avatarColors = listOf(
         0xFF1565C0.toInt(),
         0xFFC62828.toInt(),
@@ -35,7 +35,7 @@ class MemberAdapter(
         notifyDataSetChanged()
     }
 
-    // dipanggil dari FamilyDetailFragment tiap kali ada update siapa yang lagi live
+    // called from FamilyDetailFragment whenever there's an update on who's live
     fun updateLiveState(map: Map<String, String>) {
         liveChannelMap = map
         notifyDataSetChanged()
@@ -59,17 +59,17 @@ class MemberAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(member: MemberBasic, position: Int, isLast: Boolean) {
-            // Avatar letter
+            // avatar letter
             val letter = member.fullName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
             binding.tvAvatarLetter.text = letter
 
-            // Avatar background color
+            // avatar background color
             val color = avatarColors[position % avatarColors.size]
             (binding.avatarContainer.background as? android.graphics.drawable.GradientDrawable)
                 ?.setColor(color)
                 ?: binding.avatarContainer.setBackgroundColor(color)
 
-            // Name + email
+            // name + email
             binding.tvMemberName.text = member.fullName
             binding.tvMemberEmail.text = member.email
 
@@ -78,8 +78,8 @@ class MemberAdapter(
                     member.email.equals(currentUserEmail, ignoreCase = true)
             binding.tvYouBadge.visibility = if (isCurrentUser) View.VISIBLE else View.GONE
 
-            // tampilin badge LIVE kalau orang ini ada di liveChannelMap
-            // ga tampilin kalau itu kita sendiri (buat apa nonton stream sendiri)
+            // show LIVE badge if this member is in liveChannelMap
+            // don't show it for ourselves - no point watching your own stream
             val channelName = liveChannelMap[member.email]
             if (channelName != null && !isCurrentUser) {
                 binding.liveBadge.visibility = View.VISIBLE
@@ -90,7 +90,7 @@ class MemberAdapter(
                 binding.liveBadge.visibility = View.GONE
             }
 
-            // Divider (sembunyikan untuk item terakhir)
+            // hide divider for the last item
             binding.viewDivider.visibility = if (isLast) View.INVISIBLE else View.VISIBLE
         }
     }

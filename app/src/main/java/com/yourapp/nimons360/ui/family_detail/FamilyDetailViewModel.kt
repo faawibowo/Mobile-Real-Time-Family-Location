@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 
 class FamilyDetailViewModel(
     private val apiService: ApiService,
-    private val tokenManager: TokenManager  // tambahin ini buat dapetin token untuk WebSocket presence
+    private val tokenManager: TokenManager  // needed to get the JWT token for WebSocket
 ) : ViewModel() {
 
     val familyDetail = MutableLiveData<FamilyDetail?>(null)
@@ -23,23 +23,26 @@ class FamilyDetailViewModel(
     val isLoading = MutableLiveData(false)
     val errorMessage = MutableLiveData<String?>(null)
 
-    // Event satu kali
+    // one-time events
     val joinSuccess = MutableLiveData(false)
     val leaveSuccess = MutableLiveData(false)
     val joinError = MutableLiveData<String?>(null)
     val leaveError = MutableLiveData<String?>(null)
     val codeCopied = MutableLiveData(false)
 
-    // map dari email ke channel name
-    // kalau email ada di sini, berarti si orang itu lagi livestream
+    // maps email -> channel name for members who are currently live
+    // if an email is in here, that person is streaming right now
     // format: "user@email.com" -> "user_42"
     val liveStreamingMap = MutableLiveData<Map<String, String>>(emptyMap())
 
-    // WebSocket buat dengerin presence update (read-only, kita ga ngirim apa-apa dari sini)
+    // read-only WebSocket just to listen for presence updates, we don't send anything from here
     private val presenceWebSocket = WebSocketClient()
 
-    // track kapan terakhir kali dapet update dari tiap email
-    // dipake buat ngehapus orang yang udah stop stream tapi ga kasih notif
+    // guard to prevent connectPresence() from being called twice
+    // can happen because loadDetail() gets called again after joinFamily() succeeds
+    private var presenceConnected = false
+
+    // tracks when we last heard from each email, used to clean up stale streamers
     private val lastSeenMap = mutableMapOf<String, Long>()
 
     fun loadDetail(familyId: Int) {
@@ -47,17 +50,17 @@ class FamilyDetailViewModel(
             isLoading.value = true
             errorMessage.value = null
             try {
-                // Load current user email untuk "You" badge
+                // load current user email for the "You" badge
                 val profileResp = apiService.getProfile()
                 if (profileResp.isSuccessful) {
                     currentUserEmail.value = profileResp.body()?.data?.email
                 }
 
-                // Load family detail
+                // load family detail
                 val resp = apiService.getFamilyDetail(familyId)
                 if (resp.isSuccessful) {
                     familyDetail.value = resp.body()?.data
-                    // mulai dengerin presence setelah data ke-load
+                    // start listening for presence updates once data is loaded
                     connectPresence()
                 } else {
                     errorMessage.value = "Gagal memuat family (${resp.code()})"
@@ -70,9 +73,11 @@ class FamilyDetailViewModel(
         }
     }
 
-    // konek ke WebSocket dan dengerin siapa yang lagi streaming
-    // setiap kali ada member_presence_updated masuk, kita cek metadatanya
+    // connect to WebSocket and listen for who's currently streaming
+    // every incoming member_presence_updated gets checked for isStreaming in metadata
     private fun connectPresence() {
+        if (presenceConnected) return  // don't connect twice
+        presenceConnected = true
         val token = tokenManager.getToken() ?: return
         presenceWebSocket.connect(token)
 
@@ -83,13 +88,13 @@ class FamilyDetailViewModel(
                 val channelName = presence.metadata["streamChannel"] as? String
 
                 if (isStreaming && channelName != null) {
-                    // update kapan terakhir kita denger dari orang ini
+                    // this person is live, save their email and channel name
                     lastSeenMap[email] = System.currentTimeMillis()
                     val current = liveStreamingMap.value.orEmpty().toMutableMap()
                     current[email] = channelName
                     liveStreamingMap.postValue(current)
                 } else {
-                    // dia bilang ga streaming, hapus dari live map
+                    // they said they're not streaming, remove them from the map
                     if (lastSeenMap.containsKey(email)) {
                         lastSeenMap.remove(email)
                         val current = liveStreamingMap.value.orEmpty().toMutableMap()
@@ -100,8 +105,8 @@ class FamilyDetailViewModel(
             }
         }
 
-        // sweep setiap 2 detik - hapus orang yang udah >6 detik ga ada update
-        // ini buat handle kasus stream mati tiba-tiba (crash, internet putus, dll)
+        // sweep every 2 seconds - remove anyone we haven't heard from in >6 seconds
+        // handles the case where a stream dies unexpectedly (crash, no internet, etc.)
         viewModelScope.launch {
             while (isActive) {
                 delay(2000)
@@ -117,7 +122,7 @@ class FamilyDetailViewModel(
         }
     }
 
-    // channel name buat kita sendiri kalau mau mulai stream
+    // channel name for our own stream, format is "user_<userId>"
     fun getMyStreamChannelName(): String = "user_${tokenManager.getUserId()}"
 
     fun joinFamily(familyId: Int, code: String) {
@@ -161,7 +166,7 @@ class FamilyDetailViewModel(
 
     override fun onCleared() {
         super.onCleared()
-        // putus WebSocket kalau screen udah ditutup
+        // disconnect WebSocket when the screen is closed
         presenceWebSocket.disconnect()
     }
 }
