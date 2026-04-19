@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -16,6 +18,12 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // baca App ID dari local.properties supaya ga ke-commit ke git
+        val localProps = Properties()
+        rootProject.file("local.properties").takeIf { it.exists() }
+            ?.inputStream()?.use { stream -> localProps.load(stream) }
+        buildConfigField("String", "AGORA_APP_ID", "\"${localProps["AGORA_APP_ID"] ?: ""}\"")
     }
 
     buildTypes {
@@ -34,6 +42,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        buildConfig = true  // perlu ini supaya BuildConfig.AGORA_APP_ID bisa diakses
     }
 }
 
@@ -88,6 +97,9 @@ dependencies {
 
     // Map
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    // Agora - buat livestreaming
+    implementation("io.agora.rtc:full-sdk:4.3.0")
 
     // Testing
     testImplementation(libs.junit)
