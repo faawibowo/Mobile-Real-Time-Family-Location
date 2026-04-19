@@ -37,7 +37,7 @@ A mobile application for real-time location sharing and family member tracking. 
 
 | Name | NIM | Tasks |
 |---|---|---|
-| Muhammad Farrel Wibowo | 13523153 | Auth (Login/Logout), Home screen, Profile screen, Header & Bottom Navbar, Network Sensing, Bonus: Internet status, openapi.yml (Auth & Profile endpoints) |
+| Muhammad Farrel Wibowo | 13523153 | Setup Awal Project Structure, Auth (Login/Logout), Home screen, Profile screen, Header & Bottom Navbar, Network Sensing, openapi.yml (Auth & Profile endpoints) |
 | Jonathan Kenan Budianto | 13523139 | Families list screen, Create Family, Family Detail (join/leave/copy code), Pinned Family (Room DB), Bonus: Search Family, Bonus: Mark Favorite Location, openapi.ym(Families endpoints) |
 | Mahesa Fadhillah Andre | 13523140 | Map screen (osmdroid), WebSocket client, Phone orientation sensor, User info popup, Offline timeout logic, Bonus: Livestreaming, openapi.yml (Map/WebSocket documentation) |
 
