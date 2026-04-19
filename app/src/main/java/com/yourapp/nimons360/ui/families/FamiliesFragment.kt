@@ -48,6 +48,11 @@ class FamiliesFragment : Fragment() {
         observeViewModel()
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.loadData()
+    }
+
     private fun setupAdapters() {
         val onItemClick: (Int) -> Unit = { familyId ->
             val bundle = bundleOf("familyId" to familyId)
