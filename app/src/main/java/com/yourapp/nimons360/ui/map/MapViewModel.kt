@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.yourapp.nimons360.data.local.AppDatabase
+import com.yourapp.nimons360.data.local.FavoriteLocation
 
 // AndroidViewModel so we can access application context for sensors/location/battery/network
 class MapViewModel(application: Application) : AndroidViewModel(application) {
@@ -59,6 +61,32 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
 
     // tracks when each member was last seen, to detect offline members (>5s = offline)
     private val memberLastSeen = mutableMapOf<Int, Long>()
+
+    private val db = AppDatabase.getDatabase(application)
+    private val favoriteDao = db.favoriteLocationDao()
+
+    private val _favoriteLocations = MutableStateFlow<List<FavoriteLocation>>(emptyList())
+    val favoriteLocations: StateFlow<List<FavoriteLocation>> = _favoriteLocations
+
+    fun loadFavoriteLocations() {
+        viewModelScope.launch {
+            _favoriteLocations.value = favoriteDao.getAll()
+        }
+    }
+
+    fun addFavoriteLocation(label: String, lat: Double, lng: Double) {
+        viewModelScope.launch {
+            favoriteDao.insert(FavoriteLocation(label = label, latitude = lat, longitude = lng))
+            loadFavoriteLocations()
+        }
+    }
+
+    fun removeFavoriteLocation(location: FavoriteLocation) {
+        viewModelScope.launch {
+            favoriteDao.delete(location)
+            loadFavoriteLocations()
+        }
+    }
 
     fun onPermissionResult(granted: Boolean) {
         _locationPermissionGranted.value = granted

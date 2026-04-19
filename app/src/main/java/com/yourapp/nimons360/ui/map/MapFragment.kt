@@ -1,28 +1,39 @@
 package com.yourapp.nimons360.ui.map
 
 import android.Manifest
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.yourapp.nimons360.MainActivity
 import com.yourapp.nimons360.R
+import com.yourapp.nimons360.data.local.FavoriteLocation
 import com.yourapp.nimons360.data.model.MemberPresencePayload
 import com.yourapp.nimons360.databinding.FragmentMapBinding
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
 class MapFragment : Fragment() {
@@ -37,6 +48,8 @@ class MapFragment : Fragment() {
 
     // keeps track of other members' markers by userId so we can update instead of re-add
     private val memberMarkers = mutableMapOf<Int, Marker>()
+
+    private val favoriteMarkers = mutableMapOf<Int, Marker>()
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -107,6 +120,19 @@ class MapFragment : Fragment() {
                 userMarker?.rotation = degrees
                 binding.mapView.invalidate()
             }
+        }
+
+        setupLongPressListener()
+
+        viewModel.loadFavoriteLocations()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.favoriteLocations.collect { locations ->
+                updateFavoriteMarkers(locations)
+            }
+        }
+
+        binding.fabFavorite.setOnClickListener {
+            showFavoriteListDialog()
         }
 
         // runs permission launcher once screen first appears
@@ -237,6 +263,162 @@ class MapFragment : Fragment() {
     // hides the info card (e.g. when user taps elsewhere on the map)
     private fun hideInfoCard() {
         binding.memberInfoCard.visibility = View.GONE
+    }
+
+    // favorite locations
+    private fun setupLongPressListener() {
+        val receiver = object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: GeoPoint?) = false
+            override fun longPressHelper(p: GeoPoint?): Boolean {
+                p ?: return false
+                showAddFavoriteDialog(p.latitude, p.longitude)
+                return true
+            }
+        }
+        binding.mapView.overlays.add(0, MapEventsOverlay(receiver))
+    }
+
+    private fun showAddFavoriteDialog(lat: Double, lng: Double) {
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(R.layout.dialog_add_favorite)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT
+        )
+
+        val tvCoords  = dialog.findViewById<android.widget.TextView>(R.id.tvCoordinates)
+        val tilLabel  = dialog.findViewById<TextInputLayout>(R.id.tilLabel)
+        val etLabel   = dialog.findViewById<TextInputEditText>(R.id.etLabel)
+        val btnCancel = dialog.findViewById<MaterialButton>(R.id.btnCancelFavorite)
+        val btnSave   = dialog.findViewById<MaterialButton>(R.id.btnSaveFavorite)
+
+        tvCoords.text = "%.5f, %.5f".format(lat, lng)
+
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val label = etLabel.text?.toString()?.trim() ?: ""
+            if (label.isEmpty()) {
+                tilLabel.error = "Nama lokasi tidak boleh kosong"
+                return@setOnClickListener
+            }
+            tilLabel.error = null
+            viewModel.addFavoriteLocation(label, lat, lng)
+            Toast.makeText(requireContext(), "\"$label\" disimpan sebagai favorit!", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun updateFavoriteMarkers(locations: List<FavoriteLocation>) {
+        val currentIds = locations.map { it.id }.toSet()
+        favoriteMarkers.keys.filter { it !in currentIds }.forEach { id ->
+            binding.mapView.overlays.remove(favoriteMarkers[id])
+            favoriteMarkers.remove(id)
+        }
+
+        locations.forEach { loc ->
+            if (loc.id !in favoriteMarkers) {
+                val marker = Marker(binding.mapView).apply {
+                    position = GeoPoint(loc.latitude, loc.longitude)
+                    title    = loc.label
+                    icon     = buildStarMarker(loc.label)
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                    setOnMarkerClickListener { _, _ ->
+                        showDeleteFavoriteDialog(loc)
+                        true
+                    }
+                }
+                binding.mapView.overlays.add(marker)
+                favoriteMarkers[loc.id] = marker
+            }
+        }
+
+        binding.mapView.invalidate()
+    }
+
+    private fun buildStarMarker(label: String): BitmapDrawable {
+        val size   = 120
+        val bitmap = Bitmap.createBitmap(size, size + 20, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FFC107")
+            style = Paint.Style.FILL
+        }
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.07f
+        }
+        val tailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FFC107")
+            style = Paint.Style.FILL
+        }
+        val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            textSize  = size * 0.45f
+        }
+
+        val cx     = size / 2f
+        val cy     = size / 2f
+        val radius = size / 2f - strokePaint.strokeWidth
+
+        canvas.drawCircle(cx, cy, radius, circlePaint)
+        canvas.drawCircle(cx, cy, radius, strokePaint)
+
+        val tailPath = android.graphics.Path().apply {
+            moveTo(cx - size * 0.1f, cy + radius - 2f)
+            lineTo(cx + size * 0.1f, cy + radius - 2f)
+            lineTo(cx, size.toFloat() + 18f)
+            close()
+        }
+        canvas.drawPath(tailPath, tailPaint)
+
+        canvas.drawText("★", cx, cy - (starPaint.ascent() + starPaint.descent()) / 2f, starPaint)
+
+        return BitmapDrawable(resources, bitmap)
+    }
+
+    private fun showDeleteFavoriteDialog(location: FavoriteLocation) {
+        AlertDialog.Builder(requireContext())
+            .setTitle(location.label)
+            .setMessage("Hapus lokasi favorit ini dari peta?")
+            .setPositiveButton("Hapus") { _, _ ->
+                viewModel.removeFavoriteLocation(location)
+                Toast.makeText(requireContext(), "Lokasi dihapus", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun showFavoriteListDialog() {
+        val locations = viewModel.favoriteLocations.value
+        if (locations.isEmpty()) {
+            Toast.makeText(
+                requireContext(),
+                "Belum ada lokasi favorit. Long press peta untuk menambahkan.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val items = locations
+            .map { "⭐ ${it.label}\n   %.5f, %.5f".format(it.latitude, it.longitude) }
+            .toTypedArray()
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Lokasi Favorit")
+            .setItems(items) { _, index ->
+                val loc   = locations[index]
+                val point = GeoPoint(loc.latitude, loc.longitude)
+                binding.mapView.controller.animateTo(point)
+                binding.mapView.controller.setZoom(17.0)
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
     }
 
     // activity/fragment listener - pause map tiles when screen goes to background
