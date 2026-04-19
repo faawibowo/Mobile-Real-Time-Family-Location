@@ -1,19 +1,23 @@
 package com.yourapp.nimons360.ui.family_detail
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.recyclerview.widget.RecyclerView
 import com.yourapp.nimons360.databinding.ItemMemberBinding
 import com.yourapp.nimons360.data.model.MemberBasic
 
 class MemberAdapter(
-    private val currentUserEmail: String?
+    private val currentUserEmail: String?,
+    // callback yang dipanggil kalau user klik badge LIVE - dikasih channel name-nya buat join stream
+    private val onWatchLive: (channelName: String) -> Unit = {}
 ) : RecyclerView.Adapter<MemberAdapter.ViewHolder>() {
 
     private val members = mutableListOf<MemberBasic>()
+
+    // map dari email ke channel name untuk member yang lagi live
+    // diupdate dari FamilyDetailFragment setiap kali viewModel.liveStreamingMap berubah
+    private var liveChannelMap: Map<String, String> = emptyMap()
 
     // Warna avatar bergiliran
     private val avatarColors = listOf(
@@ -28,6 +32,12 @@ class MemberAdapter(
     fun submitList(newList: List<MemberBasic>) {
         members.clear()
         members.addAll(newList)
+        notifyDataSetChanged()
+    }
+
+    // dipanggil dari FamilyDetailFragment tiap kali ada update siapa yang lagi live
+    fun updateLiveState(map: Map<String, String>) {
+        liveChannelMap = map
         notifyDataSetChanged()
     }
 
@@ -67,6 +77,18 @@ class MemberAdapter(
             val isCurrentUser = !currentUserEmail.isNullOrEmpty() &&
                     member.email.equals(currentUserEmail, ignoreCase = true)
             binding.tvYouBadge.visibility = if (isCurrentUser) View.VISIBLE else View.GONE
+
+            // tampilin badge LIVE kalau orang ini ada di liveChannelMap
+            // ga tampilin kalau itu kita sendiri (buat apa nonton stream sendiri)
+            val channelName = liveChannelMap[member.email]
+            if (channelName != null && !isCurrentUser) {
+                binding.liveBadge.visibility = View.VISIBLE
+                binding.liveBadge.setOnClickListener {
+                    onWatchLive(channelName)
+                }
+            } else {
+                binding.liveBadge.visibility = View.GONE
+            }
 
             // Divider (sembunyikan untuk item terakhir)
             binding.viewDivider.visibility = if (isLast) View.INVISIBLE else View.VISIBLE

@@ -18,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import com.yourapp.nimons360.data.model.MemberPresencePayload
 import com.yourapp.nimons360.data.model.PresencePayload
 import com.yourapp.nimons360.data.websocket.WebSocketClient
+import com.yourapp.nimons360.ui.livestream.StreamingState
 import com.yourapp.nimons360.utils.TokenManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -130,6 +131,14 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
         val network = getNetworkStatus()
         val name = tokenManager.getFullName() ?: "Unknown"
 
+        // kalau lagi streaming, ikutin state dari StreamingState supaya
+        // presence kita juga nyebarin info stream ke semua family member
+        val metadata: Map<String, Any> = if (StreamingState.isStreaming) {
+            mapOf("isStreaming" to true, "streamChannel" to StreamingState.channelName)
+        } else {
+            emptyMap()
+        }
+
         webSocketClient.sendPresence(
             PresencePayload(
                 name = name,
@@ -138,7 +147,8 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
                 rotation = currentRotation,
                 batteryLevel = battery.first,
                 isCharging = battery.second,
-                internetStatus = network
+                internetStatus = network,
+                metadata = metadata
             )
         )
     }

@@ -1,9 +1,11 @@
 package com.yourapp.nimons360.ui.family_detail
 
+import android.Manifest
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -17,6 +19,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -31,6 +34,7 @@ import com.yourapp.nimons360.R
 import com.yourapp.nimons360.data.model.FamilyDetail
 import com.yourapp.nimons360.databinding.FragmentFamilyDetailBinding
 import com.yourapp.nimons360.ui.ViewModelFactory
+import com.yourapp.nimons360.ui.livestream.LivestreamActivity
 import com.yourapp.nimons360.utils.TokenManager
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -52,6 +56,19 @@ class FamilyDetailFragment : Fragment() {
     private var joinDialog: Dialog? = null
     private var joinTilCode: TextInputLayout? = null
     private var joinBtnJoin: MaterialButton? = null
+
+    // launcher buat minta izin kamera + mikrofon sebelum mulai stream
+    private val streamPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[Manifest.permission.CAMERA] == true &&
+                perms[Manifest.permission.RECORD_AUDIO] == true
+        if (granted) {
+            launchBroadcast()
+        } else {
+            Toast.makeText(requireContext(), "Butuh izin kamera dan mikrofon buat live", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -76,7 +93,11 @@ class FamilyDetailFragment : Fragment() {
     }
 
     private fun setupRecyclerView() {
-        memberAdapter = MemberAdapter(currentUserEmail = null)
+        // kasih callback ke adapter - kalau user klik badge LIVE maka langsung buka stream-nya
+        memberAdapter = MemberAdapter(
+            currentUserEmail = null,
+            onWatchLive = { channelName -> launchWatchStream(channelName) }
+        )
         binding.rvMembers.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = memberAdapter
@@ -95,9 +116,15 @@ class FamilyDetailFragment : Fragment() {
         }
 
         viewModel.currentUserEmail.observe(viewLifecycleOwner) { email ->
-            memberAdapter = MemberAdapter(currentUserEmail = email)
+            // rebuild adapter dengan email yang bener buat badge "You"
+            // jangan lupa kasih lagi callback dan live state supaya ga hilang
+            memberAdapter = MemberAdapter(
+                currentUserEmail = email,
+                onWatchLive = { channelName -> launchWatchStream(channelName) }
+            )
             binding.rvMembers.adapter = memberAdapter
             viewModel.familyDetail.value?.members?.let { memberAdapter.submitList(it) }
+            viewModel.liveStreamingMap.value?.let { memberAdapter.updateLiveState(it) }
         }
 
         viewModel.familyDetail.observe(viewLifecycleOwner) { detail ->
@@ -118,6 +145,11 @@ class FamilyDetailFragment : Fragment() {
             binding.tvFamilyMeta.text =
                 "${detail.members.size} members · Created ${formatCreatedAt(detail.createdAt)}"
             if (detail.isMember) renderAsMember(detail) else renderAsNonMember(detail)
+        }
+
+        // setiap ada update siapa yang lagi live, langsung update adapter
+        viewModel.liveStreamingMap.observe(viewLifecycleOwner) { liveMap ->
+            memberAdapter.updateLiveState(liveMap)
         }
 
         // Join events
@@ -177,6 +209,14 @@ class FamilyDetailFragment : Fragment() {
         binding.btnLeaveFamily.visibility = View.VISIBLE
         binding.btnLeaveFamily.setOnClickListener { showLeaveDialog(detail.id, detail.name) }
         binding.sectionJoin.visibility = View.GONE
+
+        // tampilkan tombol go live karena kita udah jadi member
+        binding.btnGoLive.visibility = View.VISIBLE
+        binding.btnGoLive.setOnClickListener {
+            streamPermissionLauncher.launch(
+                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+            )
+        }
     }
 
     // Render state: belum member
@@ -188,6 +228,27 @@ class FamilyDetailFragment : Fragment() {
         binding.sectionJoin.visibility = View.VISIBLE
         binding.btnJoinFamily.setOnClickListener { showJoinDialog(detail.id) }
         binding.btnLeaveFamily.visibility = View.GONE
+        // sembunyiin go live kalau bukan member
+        binding.btnGoLive.visibility = View.GONE
+    }
+
+    // buka LivestreamActivity sebagai broadcaster
+    private fun launchBroadcast() {
+        val channelName = viewModel.getMyStreamChannelName()
+        val intent = Intent(requireContext(), LivestreamActivity::class.java).apply {
+            putExtra(LivestreamActivity.EXTRA_ROLE, LivestreamActivity.ROLE_BROADCASTER)
+            putExtra(LivestreamActivity.EXTRA_CHANNEL, channelName)
+        }
+        startActivity(intent)
+    }
+
+    // buka LivestreamActivity sebagai penonton
+    private fun launchWatchStream(channelName: String) {
+        val intent = Intent(requireContext(), LivestreamActivity::class.java).apply {
+            putExtra(LivestreamActivity.EXTRA_ROLE, LivestreamActivity.ROLE_AUDIENCE)
+            putExtra(LivestreamActivity.EXTRA_CHANNEL, channelName)
+        }
+        startActivity(intent)
     }
 
     // Dialog Join

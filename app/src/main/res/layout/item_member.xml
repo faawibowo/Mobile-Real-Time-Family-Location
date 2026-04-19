@@ -71,6 +71,38 @@
             android:background="@drawable/bg_you_badge"
             android:visibility="gone" />
 
+        <!-- badge LIVE - muncul kalau member ini lagi streaming, bisa diklik buat nonton -->
+        <LinearLayout
+            android:id="@+id/liveBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_live_badge"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="7dp"
+            android:paddingEnd="9dp"
+            android:paddingVertical="4dp"
+            android:visibility="gone">
+
+            <!-- titik putih kecil di kiri tulisan LIVE -->
+            <View
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:background="@drawable/bg_live_dot"
+                android:layout_marginEnd="4dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="LIVE"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.05" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
     <!-- Divider -->

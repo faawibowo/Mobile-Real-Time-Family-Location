@@ -17,7 +17,7 @@ class ViewModelFactory(private val tokenManager: TokenManager) : ViewModelProvid
             modelClass.isAssignableFrom(HomeViewModel::class.java) ->
                 HomeViewModel(apiService, tokenManager) as T
             modelClass.isAssignableFrom(FamilyDetailViewModel::class.java) ->
-                FamilyDetailViewModel(apiService) as T
+                FamilyDetailViewModel(apiService, tokenManager) as T  // kasih tokenManager buat WebSocket presence
             modelClass.isAssignableFrom(CreateFamilyViewModel::class.java) ->
                 CreateFamilyViewModel(apiService) as T
             modelClass.isAssignableFrom(ProfileModelView::class.java) ->
